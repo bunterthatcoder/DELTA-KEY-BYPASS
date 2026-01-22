@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PlatoRelay Key Viewer</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background-color: #0d0d0d;
+      font-family: monospace;
+      color: #00ffcc;
+    }
+
+    #inputContainer {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(13, 13, 13, 0.95);
+      padding: 20px;
+      border: 1px solid #00ffcc;
+      border-radius: 8px;
+      width: 320px;
+    }
+
+    input, button {
+      padding: 10px;
+      margin: 6px 0;
+      width: 100%;
+      background: #1a1a1a;
+      color: #00ffcc;
+      border: 1px solid #00ffcc;
+      font-size: 14px;
+    }
+
+    iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: none;
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    /* Messaging UI */
+    #chatBox {
+      position: fixed;
+      bottom: 15px;
+      right: 15px;
+      width: 280px;
+      background: rgba(13, 13, 13, 0.95);
+      border: 1px solid #00ffcc;
+      border-radius: 8px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #chatHeader {
+      padding: 8px;
+      border-bottom: 1px solid #00ffcc;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    #messages {
+      flex: 1;
+      padding: 8px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+
+    .msg {
+      margin-bottom: 6px;
+      opacity: 0.9;
+    }
+
+    .user {
+      color: #00ffaa;
+    }
+
+    #chatInput {
+      display: flex;
+      border-top: 1px solid #00ffcc;
+    }
+
+    #chatInput input {
+      flex: 1;
+      border: none;
+      border-right: 1px solid #00ffcc;
+    }
+
+    #chatInput button {
+      width: 70px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="inputContainer">
+  <h2>🔑 PlatoRelay Delta Key Viewer</h2>
+  <input id="linkInput" type="text" placeholder="https://auth.platorelay.com/a?d=...">
+  <button onclick="loadKeyPage()">Load Key Page</button>
+</div>
+
+<iframe id="viewer" sandbox="allow-scripts allow-same-origin"></iframe>
+
+<!-- Messaging -->
+<div id="chatBox">
+  <div id="chatHeader">💬 Messages</div>
+  <div id="messages"></div>
+  <div id="chatInput">
+    <input id="msgInput" placeholder="Type message…" />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+  /* ---------- IFRAME ---------- */
+  function loadKeyPage() {
+    const url = document.getElementById("linkInput").value;
+    const iframe = document.getElementById("viewer");
+
+    if (!url.includes("auth.platorelay.com")) {
+      alert("Invalid URL. Must be a PlatoRelay link.");
+      return;
+    }
+
+    iframe.src = url;
+    document.getElementById("inputContainer").style.display = "none";
+  }
+
+  /* ---------- MESSAGING ---------- */
+  const STORAGE_KEY = "plato_messages";
+  const USER_KEY = "plato_username";
+
+  let username = localStorage.getItem(USER_KEY);
+  if (!username) {
+    username = prompt("Enter a username:") || "User";
+    localStorage.setItem(USER_KEY, username);
+  }
+
+  function loadMessages() {
+    const box = document.getElementById("messages");
+    box.innerHTML = "";
+    const messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    messages.forEach(m => {
+      const div = document.createElement("div");
+      div.className = "msg";
+      div.innerHTML = `<span class="user">${m.user}:</span> ${m.text}`;
+      box.appendChild(div);
+    });
+
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendMessage() {
+    const input = document.getElementById("msgInput");
+    if (!input.value.trim()) return;
+
+    const messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    messages.push({
+      user: username,
+      text: input.value.trim(),
+      time: Date.now()
+    });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    input.value = "";
+    loadMessages();
+  }
+
+  window.addEventListener("storage", loadMessages);
+  loadMessages();
+</script>
+
+</body>
+</html>
